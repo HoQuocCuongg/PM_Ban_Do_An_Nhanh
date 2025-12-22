@@ -1,6 +1,7 @@
 ﻿using PM_Ban_Do_An_Nhanh.DAL;
 using PM_Ban_Do_An_Nhanh.Entities;
 using PM_Ban_Do_An_Nhanh.Helpers;
+using PM_Ban_Do_An_Nhanh.Utils;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -16,7 +17,16 @@ namespace PM_Ban_Do_An_Nhanh.BLL
 
         public DataTable HienThiDanhSachMonAn()
         {
-            return monAnDAL.LayDanhSachMonAn();
+            try
+            {
+                return monAnDAL.LayDanhSachMonAn();
+            }
+            catch (Exception ex)
+            {
+                Logger.Log(ex);
+                // Return empty table to avoid null checks everywhere
+                return new DataTable();
+            }
         }
 
         public bool ThemMonAn(string tenMon, decimal gia, int maDM, string trangThai, string imageSourcePath = null)
@@ -49,9 +59,10 @@ namespace PM_Ban_Do_An_Nhanh.BLL
                 }
                 return false;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw;
+                Logger.Log(ex);
+                return false;
             }
         }
 
@@ -76,7 +87,7 @@ namespace PM_Ban_Do_An_Nhanh.BLL
                 {
                     string newImagePath = ImageHelper.SaveMenuItemImage(imageSourcePath, maMon, tenMon);
                     monAn.HinhAnh = newImagePath;
-                    
+
                     // Xóa ảnh cũ nếu khác ảnh mới
                     if (!string.IsNullOrEmpty(oldImagePath) && oldImagePath != newImagePath)
                     {
@@ -91,35 +102,37 @@ namespace PM_Ban_Do_An_Nhanh.BLL
 
                 return monAnDAL.SuaMonAn(monAn);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw;
+                Logger.Log(ex);
+                return false;
             }
         }
 
         public bool XoaMonAn(int maMon)
         {
             if (maMon <= 0) return false;
-            
+
             try
             {
                 // Lấy đường dẫn ảnh để xóa
                 string imagePath = monAnDAL.LayDuongDanAnhByMaMon(maMon);
-                
+
                 // Xóa món ăn từ database
                 bool result = monAnDAL.XoaMonAn(maMon);
-                
+
                 // Xóa ảnh nếu xóa thành công
                 if (result && !string.IsNullOrEmpty(imagePath))
                 {
                     ImageHelper.DeleteMenuItemImage(imagePath);
                 }
-                
+
                 return result;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw;
+                Logger.Log(ex);
+                return false;
             }
         }
     }

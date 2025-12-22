@@ -1,57 +1,21 @@
-﻿using System;
-using System.Data.SqlClient;
+﻿using System.Data.SqlClient;
+using PM_Ban_Do_An_Nhanh.DAL;
 
 namespace PM_Ban_Do_An_Nhanh
 {
+    // Facade in root namespace that delegates to DAL implementation.
     public static class DBConnection
     {
-
-        private static readonly string connectionString =
-            @"Data Source=.\SQLEXPRESS;Initial Catalog=FastFoodDB;User ID=sa;Password=admin123;TrustServerCertificate=True";
+        private static readonly IDBConnection _impl = new DefaultDbConnection();
 
         public static SqlConnection GetConnection()
         {
-            // Trả về SqlConnection mới với chuỗi kết nối cố định
-            return new SqlConnection(connectionString);
+            return _impl.GetConnection();
         }
 
         public static bool TestConnection(out string errorMessage)
         {
-            errorMessage = null;
-            try
-            {
-                using (var conn = GetConnection())
-                {
-                    conn.Open();
-
-                    // Nếu kết nối mở thành công thì trả về true
-                    if (conn.State == System.Data.ConnectionState.Open)
-                    {
-                        return true;
-                    }
-
-                    errorMessage = "Cannot open SQL connection.";
-                    return false;
-                }
-            }
-            catch (SqlException ex)
-            {
-                // Lỗi cụ thể của SQL (ví dụ: sai tên server, không kết nối được, DB không tồn tại, v.v.)
-                errorMessage = "SQL error: " + ex.Message;
-                return false;
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Lỗi do trạng thái kết nối hoặc chuỗi kết nối không hợp lệ
-                errorMessage = "Invalid operation: " + ex.Message;
-                return false;
-            }
-            catch (Exception ex)
-            {
-                // Các lỗi khác
-                errorMessage = "Unexpected error: " + ex.Message;
-                return false;
-            }
+            return _impl.TestConnection(out errorMessage);
         }
     }
-} 
+}

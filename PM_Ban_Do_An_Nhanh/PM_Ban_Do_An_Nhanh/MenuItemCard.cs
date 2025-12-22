@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
+using PM_Ban_Do_An_Nhanh.Helpers;
 
 namespace PM_Ban_Do_An_Nhanh
 {
@@ -35,27 +36,43 @@ namespace PM_Ban_Do_An_Nhanh
             lblTitle.Text = ten;
             lblPrice.Text = price.ToString("N0") + " VNĐ";
 
+            // Load image using ImageHelper which supports relative paths under Images directory
             try
             {
-                string finalPath = null;
-                if (!string.IsNullOrEmpty(imagePath) && File.Exists(imagePath))
+                // Dispose previous image
+                if (pbImage.Image != null)
                 {
-                    finalPath = imagePath;
-                }
-                else
-                {
-                    string imagesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images");
-                    string defaultPath = Path.Combine(imagesDir, "default.jpg");
-                    if (File.Exists(defaultPath)) finalPath = defaultPath;
+                    var old = pbImage.Image;
+                    pbImage.Image = null;
+                    old.Dispose();
                 }
 
-                if (!string.IsNullOrEmpty(finalPath) && File.Exists(finalPath))
+                Image img = null;
+                if (!string.IsNullOrWhiteSpace(imagePath))
                 {
-                    using (var img = Image.FromFile(finalPath))
+                    if (Path.IsPathRooted(imagePath))
                     {
-                        // copy image to avoid locking the file
-                        pbImage.Image = new Bitmap(img);
+                        if (File.Exists(imagePath)) img = Image.FromFile(imagePath);
                     }
+                    else
+                    {
+                        img = ImageHelper.LoadMenuItemImage(imagePath);
+                    }
+                }
+
+                if (img == null)
+                {
+                    // Try default image under Images/default.jpg
+                    string imagesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images");
+                    string defaultPath = Path.Combine(imagesDir, "default.jpg");
+                    if (File.Exists(defaultPath)) img = Image.FromFile(defaultPath);
+                }
+
+                if (img != null)
+                {
+                    // copy image to avoid locking source file
+                    pbImage.Image = new Bitmap(img);
+                    img.Dispose();
                 }
             }
             catch

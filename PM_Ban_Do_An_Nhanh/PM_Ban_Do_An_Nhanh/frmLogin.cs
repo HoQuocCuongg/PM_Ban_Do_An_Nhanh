@@ -65,9 +65,9 @@ namespace PM_Ban_Do_An_Nhanh
                                         MessageBoxButtons.OK,
                                         MessageBoxIcon.Information);
 
-                        frmMain main = new frmMain();
-                        main.Show();
-                        this.Hide();
+                        // Signal success to the caller (Program.Main) and close the dialog.
+                        this.DialogResult = DialogResult.OK;
+                        // Do not call Application.Run or show main here when using ShowDialog
                     }
                     else
                     {

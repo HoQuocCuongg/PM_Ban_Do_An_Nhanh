@@ -1,4 +1,6 @@
 ﻿using PM_Ban_Do_An_Nhanh.BLL;
+using PM_Ban_Do_An_Nhanh.Controls;
+using PM_Ban_Do_An_Nhanh.Forms;
 using PM_Ban_Do_An_Nhanh.Helpers;
 using PM_Ban_Do_An_Nhanh.Utils;
 using System;
@@ -16,6 +18,10 @@ namespace PM_Ban_Do_An_Nhanh
         private int selectedMonAnId = -1;
         private string selectedImagePath = "";
 
+        // Added controls
+        private CartControl cartControl;
+        private ContextMenuStrip dgvContextMenu;
+
         public frmMenuManagement()
         {
             InitializeComponent();
@@ -29,6 +35,20 @@ namespace PM_Ban_Do_An_Nhanh
             btnXoa.Click += btnXoa_Click;
             btnLamMoi.Click += btnLamMoi_Click;
             btnChonHinh.Click += btnChonHinh_Click;
+
+            // Ensure we handle column visibility after binding completes
+            dgvMonAn.DataBindingComplete += DgvMonAn_DataBindingComplete;
+
+            // Add context menu on the grid for quick actions (Edit price)
+            dgvContextMenu = new ContextMenuStrip();
+            dgvContextMenu.Items.Add("Edit price", null, DgvContext_EditPrice_Click);
+            dgvMonAn.ContextMenuStrip = dgvContextMenu;
+
+            // Add cart control (dock to right) so item cards can add to cart
+            cartControl = new CartControl();
+            cartControl.PlaceOrderClicked += CartControl_PlaceOrderClicked;
+            this.Controls.Add(cartControl);
+            cartControl.BringToFront();
 
             SetupTrangThaiComboBox();
             LoadDanhMucToComboBox();
@@ -53,11 +73,59 @@ namespace PM_Ban_Do_An_Nhanh
         // ======================= LOAD DATA =======================
         private void LoadDataToDataGridView()
         {
-            dgvMonAn.DataSource = monAnBLL.HienThiDanhSachMonAn();
-            dgvMonAn.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            try
+            {
+                if (dgvMonAn == null) return;
 
-            dgvMonAn.Columns["MaDM"].Visible = false;
-            dgvMonAn.Columns["HinhAnh"].Visible = false;
+                // Get DataTable from BLL; ensure non-null
+                DataTable dt = monAnBLL.HienThiDanhSachMonAn() ?? new DataTable();
+
+                // Ensure columns will be auto-generated from the DataTable
+                dgvMonAn.AutoGenerateColumns = true;
+
+                // Set the DataSource (columns are generated asynchronously by the binding system)
+                dgvMonAn.DataSource = dt;
+                dgvMonAn.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+
+                // Do NOT access dgvMonAn.Columns immediately here — wait for DataBindingComplete.
+            }
+            catch (Exception ex)
+            {
+                // Log so you can inspect unexpected failures during UI setup
+                Logger.Log(ex);
+            }
+        }
+
+        // Fires after the grid has finished creating columns for the DataSource
+        private void DgvMonAn_DataBindingComplete(object sender, DataGridViewBindingCompleteEventArgs e)
+        {
+            try
+            {
+                var dgv = sender as DataGridView;
+                if (dgv == null) return;
+
+                // Only proceed when DataSource is a DataTable (our expected case)
+                if (dgv.DataSource is DataTable dt)
+                {
+                    // Hide technical columns if present
+                    if (dt.Columns.Contains("MaDM") && dgv.Columns.Contains("MaDM"))
+                        dgv.Columns["MaDM"].Visible = false;
+                    if (dt.Columns.Contains("HinhAnh") && dgv.Columns.Contains("HinhAnh"))
+                        dgv.Columns["HinhAnh"].Visible = false;
+                }
+                else
+                {
+                    // If DataSource is not a DataTable, perform a defensive check on columns
+                    if (dgv.Columns.Contains("MaDM"))
+                        dgv.Columns["MaDM"].Visible = false;
+                    if (dgv.Columns.Contains("HinhAnh"))
+                        dgv.Columns["HinhAnh"].Visible = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Log(ex);
+            }
         }
 
         private void LoadDanhMucToComboBox()
@@ -198,6 +266,399 @@ namespace PM_Ban_Do_An_Nhanh
             cboTrangThai.SelectedIndex = 0;
             picHinhAnh.Image?.Dispose();
             picHinhAnh.Image = null;
+        }
+
+        // ======================= ITEM CARD CREATION =======================
+        private void CreateItemCard(DataRow itemRow)
+        {
+            var pnl = new Panel { Width = 240, Height = 160, Margin = new Padding(8), BorderStyle = BorderStyle.FixedSingle };
+
+            // bigger picture for nicer look
+            var pb = new PictureBox
+            {
+                Size = new Size(160, 100), // increased size for better visuals
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Left = 8,
+                Top = 8,
+                Image = ImageHelper.LoadMenuItemImage(itemRow["HinhAnh"]?.ToString() ?? "")
+            };
+
+            var lblName = new Label { Text = $"{itemRow["MaMon"]} {itemRow["TenMon"]}", Left = 8, Top = 112, Width = 160, AutoEllipsis = true };
+            var lblPrice = new Label { Text = $"{Convert.ToDecimal(itemRow["Gia"]):N0} VND", ForeColor = Color.DarkRed, Left = 8, Top = 132, Width = 100 };
+
+            var nudQty = new NumericUpDown { Left = 170, Top = 128, Width = 44, Minimum = 1, Value = 1 };
+            var btnAdd = new Button { Text = "Add", Left = 216, Top = 126, Width = 52, BackColor = Color.FromArgb(37, 150, 84), ForeColor = Color.White };
+
+            int maMon = Convert.ToInt32(itemRow["MaMon"]);
+            string tenMon = itemRow["TenMon"].ToString();
+            decimal gia = Convert.ToDecimal(itemRow["Gia"]);
+
+            btnAdd.Click += (s, e) =>
+            {
+                cartControl.AddItem(maMon, tenMon, gia, (int)nudQty.Value);
+            };
+
+            pnl.Controls.Add(pb);
+            pnl.Controls.Add(lblName);
+            pnl.Controls.Add(lblPrice);
+            pnl.Controls.Add(nudQty);
+            pnl.Controls.Add(btnAdd);
+
+            flowLayoutPanelItems.Controls.Add(pnl);
+        }
+
+        // ======================= CONTEXT MENU: EDIT PRICE =======================
+        private void DgvContext_EditPrice_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                var row = GetSelectedGridRow();
+                if (row == null)
+                {
+                    MessageBox.Show("Chưa chọn món để chỉnh giá.");
+                    return;
+                }
+
+                if (row.Cells["MaMon"].Value == DBNull.Value) return;
+
+                int maMon = Convert.ToInt32(row.Cells["MaMon"].Value);
+                decimal currentPrice = Convert.ToDecimal(row.Cells["Gia"].Value);
+
+                using (var dlg = new frmEditPrice(currentPrice))
+                {
+                    var res = dlg.ShowDialog(this);
+                    if (res == DialogResult.OK)
+                    {
+                        decimal newPrice = dlg.NewPrice;
+
+                        // read other fields needed by SuaMonAn
+                        string tenMon = row.Cells["TenMon"].Value?.ToString() ?? "";
+                        int maDM = row.Cells["MaDM"].Value == DBNull.Value ? 0 : Convert.ToInt32(row.Cells["MaDM"].Value);
+                        string trangThai = row.Cells["TrangThai"].Value?.ToString() ?? "Còn hàng";
+                        string imgPath = row.Cells["HinhAnh"].Value == DBNull.Value ? null : row.Cells["HinhAnh"].Value.ToString();
+
+                        bool ok = monAnBLL.SuaMonAn(maMon, tenMon, newPrice, maDM, trangThai, imgPath);
+                        if (ok)
+                        {
+                            LoadDataToDataGridView();
+                            MessageBox.Show("Đã cập nhật giá.");
+                        }
+                        else
+                        {
+                            MessageBox.Show("Cập nhật thất bại.");
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Log(ex);
+            }
+        }
+
+        private DataGridViewRow GetSelectedGridRow()
+        {
+            if (dgvMonAn.CurrentRow != null && dgvMonAn.CurrentRow.Index >= 0)
+                return dgvMonAn.CurrentRow;
+
+            if (selectedMonAnId != -1)
+            {
+                foreach (DataGridViewRow r in dgvMonAn.Rows)
+                {
+                    if (r.Cells["MaMon"].Value != DBNull.Value && Convert.ToInt32(r.Cells["MaMon"].Value) == selectedMonAnId)
+                        return r;
+                }
+            }
+            return null;
+        }
+
+        // ======================= CART EVENTS =======================
+        private void CartControl_PlaceOrderClicked(object sender, EventArgs e)
+        {
+            try
+            {
+                var dt = cartControl.GetCartTable();
+                if (dt.Rows.Count == 0)
+                {
+                    MessageBox.Show("Giỏ hàng trống.");
+                    return;
+                }
+
+                decimal total = 0m;
+                foreach (DataRow r in dt.Rows) total += Convert.ToDecimal(r["Total"]);
+                MessageBox.Show($"Placing order with {dt.Rows.Count} items. Total: {total:N0} VND");
+
+                var copy = cartControl.GetCartTable();
+                foreach (DataRow r in copy.Rows)
+                {
+                    cartControl.RemoveItem(Convert.ToInt32(r["MaMon"]));
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Log(ex);
+            }
+        }
+    }
+}
+
+using System;
+using System.Data;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace PM_Ban_Do_An_Nhanh.Controls
+{
+    public class CartControl : UserControl
+    {
+        private DataGridView dgvCart;
+        private Label lblTotal;
+        private Button btnPlaceOrder;
+        private Button btnClear;
+        private Label lblBadge;
+
+        private DataTable cartTable;
+
+        public event EventHandler PlaceOrderClicked;
+
+        public CartControl()
+        {
+            InitializeComponents();
+            BuildCartTable();
+            BindTable();
+        }
+
+        private void InitializeComponents()
+        {
+            this.Dock = DockStyle.Right;
+            this.Width = 360;
+            this.Padding = new Padding(8);
+
+            // Badge (top-right)
+            lblBadge = new Label
+            {
+                AutoSize = false,
+                Size = new Size(26, 26),
+                BackColor = Color.Red,
+                ForeColor = Color.White,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Font = new Font("Segoe UI", 9, FontStyle.Bold),
+                Visible = false
+            };
+            // place badge on top-right of control (absolute layout)
+            lblBadge.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            lblBadge.Location = new Point(this.Width - lblBadge.Width - 12, 8);
+
+            dgvCart = new DataGridView
+            {
+                Dock = DockStyle.Top,
+                Height = 360,
+                AllowUserToAddRows = false,
+                RowHeadersVisible = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
+            };
+
+            lblTotal = new Label
+            {
+                Dock = DockStyle.Top,
+                Height = 28,
+                Font = new Font("Segoe UI", 10, FontStyle.Bold),
+                TextAlign = ContentAlignment.MiddleRight,
+                Padding = new Padding(0, 4, 8, 0)
+            };
+
+            FlowLayoutPanel fl = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 40,
+                FlowDirection = FlowDirection.RightToLeft
+            };
+
+            btnPlaceOrder = new Button
+            {
+                Text = "Place Order",
+                AutoSize = true,
+                BackColor = Color.FromArgb(37, 150, 84),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+            btnPlaceOrder.Click += (s, e) => PlaceOrderClicked?.Invoke(this, EventArgs.Empty);
+
+            btnClear = new Button
+            {
+                Text = "Clear",
+                AutoSize = true
+            };
+            btnClear.Click += (s, e) => Clear();
+
+            fl.Controls.Add(btnPlaceOrder);
+            fl.Controls.Add(btnClear);
+
+            // We add controls in z-order: badge on top so bring to front after adding others
+            this.Controls.Add(fl);
+            this.Controls.Add(lblTotal);
+            this.Controls.Add(dgvCart);
+            this.Controls.Add(lblBadge);
+            lblBadge.BringToFront();
+            this.Resize += (s, e) =>
+            {
+                // keep badge in top-right
+                lblBadge.Location = new Point(Math.Max(8, this.Width - lblBadge.Width - 12), 8);
+            };
+        }
+
+        private void BuildCartTable()
+        {
+            cartTable = new DataTable();
+            cartTable.Columns.Add("MaMon", typeof(int));
+            cartTable.Columns.Add("TenMon", typeof(string));
+            cartTable.Columns.Add("Price", typeof(decimal));
+            cartTable.Columns.Add("Quantity", typeof(int));
+            cartTable.Columns.Add("Total", typeof(decimal), "Price * Quantity");
+        }
+
+        private void BindTable()
+        {
+            dgvCart.DataSource = cartTable;
+
+            // columns might not be created until bound — guard with try/catch
+            try
+            {
+                if (dgvCart.Columns.Contains("MaMon"))
+                    dgvCart.Columns["MaMon"].Visible = false;
+                if (dgvCart.Columns.Contains("TenMon"))
+                    dgvCart.Columns["TenMon"].ReadOnly = true;
+                if (dgvCart.Columns.Contains("Price"))
+                    dgvCart.Columns["Price"].ReadOnly = true;
+                if (dgvCart.Columns.Contains("Quantity"))
+                    dgvCart.Columns["Quantity"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            }
+            catch { /* ignore initial binding timing issues */ }
+
+            dgvCart.CellEndEdit += DgvCart_CellEndEdit;
+
+            if (!dgvCart.Columns.Contains("Remove"))
+            {
+                var btnCol = new DataGridViewButtonColumn
+                {
+                    Name = "Remove",
+                    Text = "Remove",
+                    UseColumnTextForButtonValue = true,
+                    Width = 70,
+                    FlatStyle = FlatStyle.Standard
+                };
+                dgvCart.Columns.Add(btnCol);
+                dgvCart.CellClick += DgvCart_CellClick;
+            }
+
+            UpdateTotal();
+            UpdateBadge();
+        }
+
+        private void DgvCart_CellEndEdit(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+            if (dgvCart.Columns[e.ColumnIndex].Name == "Quantity")
+            {
+                var row = dgvCart.Rows[e.RowIndex];
+                if (!int.TryParse(row.Cells["Quantity"].Value?.ToString() ?? "0", out int q) || q < 1)
+                {
+                    row.Cells["Quantity"].Value = 1;
+                }
+                UpdateTotal();
+                UpdateBadge();
+            }
+        }
+
+        private void DgvCart_CellClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+            if (dgvCart.Columns[e.ColumnIndex].Name == "Remove")
+            {
+                int maMon = Convert.ToInt32(dgvCart.Rows[e.RowIndex].Cells["MaMon"].Value);
+                RemoveItem(maMon);
+            }
+        }
+
+        private void UpdateTotal()
+        {
+            decimal total = 0m;
+            foreach (DataRow r in cartTable.Rows)
+            {
+                total += Convert.ToDecimal(r["Total"]);
+            }
+            lblTotal.Text = $"Total: {total:N0} VND";
+        }
+
+        private int GetTotalQuantity()
+        {
+            int sum = 0;
+            foreach (DataRow r in cartTable.Rows)
+            {
+                sum += Convert.ToInt32(r["Quantity"]);
+            }
+            return sum;
+        }
+
+        private void UpdateBadge()
+        {
+            int qty = GetTotalQuantity();
+            if (qty <= 0)
+            {
+                lblBadge.Visible = false;
+            }
+            else
+            {
+                lblBadge.Text = qty.ToString();
+                lblBadge.Visible = true;
+            }
+        }
+
+        // Public API
+        public void AddItem(int maMon, string tenMon, decimal price, int quantity = 1)
+        {
+            // If exists, increment quantity
+            foreach (DataRow r in cartTable.Rows)
+            {
+                if (Convert.ToInt32(r["MaMon"]) == maMon)
+                {
+                    r["Quantity"] = Convert.ToInt32(r["Quantity"]) + quantity;
+                    UpdateTotal();
+                    UpdateBadge();
+                    return;
+                }
+            }
+
+            var newRow = cartTable.NewRow();
+            newRow["MaMon"] = maMon;
+            newRow["TenMon"] = tenMon;
+            newRow["Price"] = price;
+            newRow["Quantity"] = quantity;
+            cartTable.Rows.Add(newRow);
+            UpdateTotal();
+            UpdateBadge();
+        }
+
+        public DataTable GetCartTable() => cartTable.Copy();
+
+        public void RemoveItem(int maMon)
+        {
+            DataRow row = null;
+            foreach (DataRow r in cartTable.Rows)
+            {
+                if (Convert.ToInt32(r["MaMon"]) == maMon) { row = r; break; }
+            }
+            if (row != null) cartTable.Rows.Remove(row);
+            UpdateTotal();
+            UpdateBadge();
+        }
+
+        // Clear cart
+        public void Clear()
+        {
+            cartTable.Rows.Clear();
+            UpdateTotal();
+            UpdateBadge();
         }
     }
 }

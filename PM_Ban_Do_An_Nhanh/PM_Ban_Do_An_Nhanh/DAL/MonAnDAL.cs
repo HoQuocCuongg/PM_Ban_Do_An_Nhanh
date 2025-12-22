@@ -13,7 +13,7 @@ namespace PM_Ban_Do_An_Nhanh.DAL
             string query = "SELECT MaMon, TenMon, Gia, M.MaDM, TenDM, TrangThai, HinhAnh " +
                            "FROM MonAn M JOIN DanhMuc DM ON M.MaDM = DM.MaDM";
 
-            using (SqlConnection conn = PM_Ban_Do_An_Nhanh.DBConnection.GetConnection())
+            using (SqlConnection conn = PM_Ban_Do_An_Nhanh.DAL.DBConnection.GetConnection())
             using (SqlCommand cmd = new SqlCommand(query, conn))
             using (SqlDataAdapter da = new SqlDataAdapter(cmd))
             {
@@ -31,7 +31,7 @@ namespace PM_Ban_Do_An_Nhanh.DAL
                 "VALUES (@TenMon, @Gia, @MaDM, @TrangThai, @HinhAnh); " +
                 "SELECT SCOPE_IDENTITY();";
 
-            using (SqlConnection conn = PM_Ban_Do_An_Nhanh.DBConnection.GetConnection())
+            using (SqlConnection conn = PM_Ban_Do_An_Nhanh.DAL.DBConnection.GetConnection())
             using (SqlCommand cmd = new SqlCommand(query, conn))
             {
                 cmd.Parameters.AddWithValue("@TenMon", monAn.TenMon);
@@ -53,7 +53,7 @@ namespace PM_Ban_Do_An_Nhanh.DAL
                 "UPDATE MonAn SET TenMon = @TenMon, Gia = @Gia, MaDM = @MaDM, " +
                 "TrangThai = @TrangThai, HinhAnh = @HinhAnh WHERE MaMon = @MaMon";
 
-            using (SqlConnection conn = PM_Ban_Do_An_Nhanh.DBConnection.GetConnection())
+            using (SqlConnection conn = PM_Ban_Do_An_Nhanh.DAL.DBConnection.GetConnection())
             using (SqlCommand cmd = new SqlCommand(query, conn))
             {
                 cmd.Parameters.AddWithValue("@TenMon", monAn.TenMon);
@@ -74,7 +74,7 @@ namespace PM_Ban_Do_An_Nhanh.DAL
         {
             const string query = "DELETE FROM MonAn WHERE MaMon = @MaMon";
 
-            using (SqlConnection conn = PM_Ban_Do_An_Nhanh.DBConnection.GetConnection())
+            using (SqlConnection conn = PM_Ban_Do_An_Nhanh.DAL.DBConnection.GetConnection())
             using (SqlCommand cmd = new SqlCommand(query, conn))
             {
                 cmd.Parameters.AddWithValue("@MaMon", maMon);
@@ -88,7 +88,7 @@ namespace PM_Ban_Do_An_Nhanh.DAL
         {
             const string query = "SELECT HinhAnh FROM MonAn WHERE MaMon = @MaMon";
 
-            using (SqlConnection conn = PM_Ban_Do_An_Nhanh.DBConnection.GetConnection())
+            using (SqlConnection conn = PM_Ban_Do_An_Nhanh.DAL.DBConnection.GetConnection())
             using (SqlCommand cmd = new SqlCommand(query, conn))
             {
                 cmd.Parameters.AddWithValue("@MaMon", maMon);
@@ -102,7 +102,7 @@ namespace PM_Ban_Do_An_Nhanh.DAL
         {
             const string query = "UPDATE MonAn SET HinhAnh = @HinhAnh WHERE MaMon = @MaMon";
 
-            using (SqlConnection conn = PM_Ban_Do_An_Nhanh.DBConnection.GetConnection())
+            using (SqlConnection conn = PM_Ban_Do_An_Nhanh.DAL.DBConnection.GetConnection())
             using (SqlCommand cmd = new SqlCommand(query, conn))
             {
                 cmd.Parameters.AddWithValue("@MaMon", maMon);
@@ -114,13 +114,5 @@ namespace PM_Ban_Do_An_Nhanh.DAL
                 return rowsAffected > 0;
             }
         }
-    }
-}
-
-namespace PM_Ban_Do_An_Nhanh
-{
-    public static class DBConnection
-    {
-        public static SqlConnection GetConnection() { ... }
     }
 }

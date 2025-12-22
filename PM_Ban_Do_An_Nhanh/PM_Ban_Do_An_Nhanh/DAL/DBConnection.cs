@@ -4,9 +4,9 @@ using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Configuration;
+// removed System.Configuration usage to avoid assembly reference issues
 
-namespace PM_Ban_Do_An_Nhanh
+namespace PM_Ban_Do_An_Nhanh.DAL
 {
     public static class DBConnection
     {
@@ -15,28 +15,72 @@ namespace PM_Ban_Do_An_Nhanh
 
         static DBConnection()
         {
+            // Try to select a working connection string from multiple candidates.
+            var candidates = new[]
+            {
+                // prefer App.config value if available (try to read, but don't crash if System.Configuration missing)
+                null,
+                // common developer machine instance used in frmLogin
+                @"Data Source=MSI\SQLEXPRESS;Initial Catalog=FastFoodDB;Integrated Security=True;TrustServerCertificate=True",
+                // fallback to local default
+                @"Data Source=.\SQLEXPRESS;Initial Catalog=FastFoodDB;Integrated Security=True;TrustServerCertificate=True",
+                @"Data Source=.;Initial Catalog=FastFoodDB;Integrated Security=True;TrustServerCertificate=True"
+            };
+
+            // Try to get connection string from App.config safely
             try
             {
-                var cs = ConfigurationManager.ConnectionStrings["PM_Ban_Do_An_Nhanh_DB"];
-                if (cs != null && !string.IsNullOrWhiteSpace(cs.ConnectionString))
+                // Use reflection to avoid compile-time dependency on System.Configuration if not referenced
+                var configManagerType = Type.GetType("System.Configuration.ConfigurationManager, System.Configuration");
+                if (configManagerType != null)
                 {
-                    connectionString = cs.ConnectionString;
-                }
-                else
-                {
-                    // Fallback nếu thiếu trong App.config
-                    connectionString = @"Data Source=.\SQLEXPRESS;Initial Catalog=FastFoodDB;Integrated Security=True;TrustServerCertificate=True";
+                    var csColl = configManagerType.GetProperty("ConnectionStrings").GetValue(null, null);
+                    if (csColl != null)
+                    {
+                        var indexer = csColl.GetType().GetProperty("Item", new[] { typeof(string) });
+                        var csObj = indexer.GetValue(csColl, new object[] { "PM_Ban_Do_An_Nhanh_DB" });
+                        if (csObj != null)
+                        {
+                            var connStrProp = csObj.GetType().GetProperty("ConnectionString");
+                            var csValue = connStrProp.GetValue(csObj, null) as string;
+                            if (!string.IsNullOrWhiteSpace(csValue))
+                            {
+                                candidates[0] = csValue;
+                            }
+                        }
+                    }
                 }
             }
             catch
             {
-                connectionString = @"Data Source=.\SQLEXPRESS;Initial Catalog=FastFoodDB;Integrated Security=True;TrustServerCertificate=True";
+                // ignore and continue with other candidates
             }
+
+            foreach (var candidate in candidates.Where(c => !string.IsNullOrWhiteSpace(c)))
+            {
+                try
+                {
+                    using (var conn = new SqlConnection(candidate))
+                    {
+                        conn.Open();
+                        // success
+                        connectionString = candidate;
+                        return;
+                    }
+                }
+                catch
+                {
+                    // try next
+                }
+            }
+
+            // If none worked, fall back to a sensible default (may still fail at runtime)
+            connectionString = @"Data Source=MSI\SQLEXPRESS;Initial Catalog=FastFoodDB;Integrated Security=True;TrustServerCertificate=True";
         }
 
-        public static SqlConnection GetConnection()
+        public static System.Data.SqlClient.SqlConnection GetConnection()
         {
-            return new SqlConnection(connectionString);
+            return new System.Data.SqlClient.SqlConnection(connectionString);
         }
 
         public static bool TestConnection(out string errorMessage)
@@ -44,7 +88,7 @@ namespace PM_Ban_Do_An_Nhanh
             errorMessage = null;
             try
             {
-                using (SqlConnection connection = GetConnection())
+                using (var connection = GetConnection())
                 {
                     connection.Open();
                     return true;

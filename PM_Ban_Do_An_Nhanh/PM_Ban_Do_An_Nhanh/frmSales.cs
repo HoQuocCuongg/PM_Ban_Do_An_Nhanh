@@ -1,5 +1,6 @@
 ﻿using PM_Ban_Do_An_Nhanh.BLL;
 using PM_Ban_Do_An_Nhanh.Entities;
+using PM_Ban_Do_An_Nhanh.Utils;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -8,6 +9,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using iTextSharp.text;
 using iTextSharp.text.pdf;
@@ -48,37 +50,106 @@ namespace PM_Ban_Do_An_Nhanh
         }
 
         // ================= LOAD =================
-        private void frmSales_Load(object sender, EventArgs e)
+        private async void frmSales_Load(object sender, EventArgs e)
         {
-            LoadMonAn();
-            LoadKhachHang();
-            LoadHoaDon();
             SetupOrderGrid();
             ClearOrder();
+
+            // Load data asynchronously to avoid UI freeze
+            await LoadMonAnAsync();
+            LoadKhachHang();
+            LoadHoaDon();
         }
 
         // ================= MÓN ĂN =================
-        private void LoadMonAn()
+        private async Task LoadMonAnAsync()
         {
             pnlMonAn.Controls.Clear();
-            DataTable dt = monAnBLL.HienThiDanhSachMonAn();
 
-            foreach (DataRow r in dt.Rows)
+            try
             {
-                MenuItemCard card = new MenuItemCard();
-                card.SetData(
-                    Convert.ToInt32(r["MaMon"]),
-                    r["TenMon"].ToString(),
-                    Convert.ToDecimal(r["Gia"]),
-                    r.Table.Columns.Contains("HinhAnh") ? r["HinhAnh"].ToString() : null
-                );
-
-                card.AddClicked += (s, e) =>
+                DataTable dt = await Task.Run(() => monAnBLL.HienThiDanhSachMonAn());
+                if (dt == null || dt.Rows.Count == 0)
                 {
-                    AddItemToOrder(e.MaMon, e.TenMon, e.Price, e.Quantity);
-                };
+                    // Try to load sample menu items from Images/MenuItems if DB is empty
+                    string imagesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "MenuItems");
+                    if (Directory.Exists(imagesFolder))
+                    {
+                        var files = Directory.GetFiles(imagesFolder)
+                                             .Where(f => f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+                                                      || f.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                                                      || f.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase))
+                                             .ToArray();
 
-                pnlMonAn.Controls.Add(card);
+                        if (files.Length > 0)
+                        {
+                            foreach (var file in files)
+                            {
+                                try
+                                {
+                                    string fileName = Path.GetFileNameWithoutExtension(file);
+                                    // Convert file name to friendly menu name (replace underscores/dashes)
+                                    string friendlyName = fileName.Replace('_', ' ').Replace('-', ' ');
+                                    // Default price heuristic: if file name contains digits use them else random
+                                    decimal price = 20000m;
+                                    // try parse trailing number
+                                    var digits = new string(friendlyName.Where(char.IsDigit).ToArray());
+                                    if (!string.IsNullOrEmpty(digits) && decimal.TryParse(digits, out decimal p))
+                                    {
+                                        price = p;
+                                    }
+
+                                    MenuItemCard card = new MenuItemCard();
+                                    card.SetData(0, friendlyName, price, Path.Combine("Images", "MenuItems", Path.GetFileName(file)));
+                                    card.AddClicked += (s, ev) => { AddItemToOrder(ev.MaMon, ev.TenMon, ev.Price, ev.Quantity); };
+                                    pnlMonAn.Controls.Add(card);
+                                }
+                                catch (Exception exFile)
+                                {
+                                    Logger.Log(exFile);
+                                }
+                            }
+
+                            return;
+                        }
+                    }
+
+                    // show placeholder label if no images and no DB data
+                    var lbl = new Label { Text = "Không có món ăn", AutoSize = true, ForeColor = Color.Gray };
+                    pnlMonAn.Controls.Add(lbl);
+                    return;
+                }
+
+                foreach (DataRow r in dt.Rows)
+                {
+                    try
+                    {
+                        MenuItemCard card = new MenuItemCard();
+                        card.SetData(
+                            Convert.ToInt32(r["MaMon"]),
+                            r["TenMon"].ToString(),
+                            Convert.ToDecimal(r["Gia"]),
+                            r.Table.Columns.Contains("HinhAnh") ? r["HinhAnh"]?.ToString() : null
+                        );
+
+                        card.AddClicked += (s, ev) =>
+                        {
+                            AddItemToOrder(ev.MaMon, ev.TenMon, ev.Price, ev.Quantity);
+                        };
+
+                        pnlMonAn.Controls.Add(card);
+                    }
+                    catch (Exception exRow)
+                    {
+                        Logger.Log(exRow);
+                        // continue with next row
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Log(ex);
+                MessageBox.Show("Không tải được danh sách món: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 

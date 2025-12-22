@@ -72,6 +72,9 @@
     <Compile Include="Entities\KhachHang.cs" />
     <Compile Include="Entities\MonAn.cs" />
     <Compile Include="Entities\TaiKhoan.cs" />
+    <Compile Include="Forms\frmSales.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="frmAddCustomer.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -127,6 +130,8 @@
     <Compile Include="UI\TableStyleHelper.cs" />
     <Compile Include="User.cs" />
     <Compile Include="Utils\ButtonStyleHelper.cs" />
+    <Compile Include="Utils\ImageSeeder.cs" />
+    <Compile Include="Utils\Logger.cs" />
     <EmbeddedResource Include="frmAddCustomer.resx">
       <DependentUpon>frmAddCustomer.cs</DependentUpon>
     </EmbeddedResource>

@@ -95,6 +95,10 @@ namespace PM_Ban_Do_An_Nhanh
             this.tabOrder.TabIndex = 0;
             this.tabOrder.Text = "🛒 Đặt hàng";
 
+            // Ensure pnlMonAn is added to tabOrder and fills the area so menu items are visible
+            this.pnlMonAn.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tabOrder.Controls.Add(this.pnlMonAn);
+
             // 
             // tabCustomer
             // 
