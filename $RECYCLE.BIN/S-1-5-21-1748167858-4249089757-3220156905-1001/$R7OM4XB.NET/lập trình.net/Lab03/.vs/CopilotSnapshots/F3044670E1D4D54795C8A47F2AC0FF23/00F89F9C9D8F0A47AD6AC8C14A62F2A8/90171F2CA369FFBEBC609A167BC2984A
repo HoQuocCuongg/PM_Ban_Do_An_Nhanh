@@ -1,0 +1,64 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Windows.Forms;
+
+namespace Lab03
+{
+    public partial class Baitap3 : Form
+    {
+        // Danh sách mã truy cập và nhóm tương ứng
+        private readonly Dictionary<string, string> accessGroups = new Dictionary<string, string>
+        {
+            { "1645", "Technicians" },
+            { "1689", "Technicians" },
+            { "8345", "Custodians" },
+            { "9998", "Scientists" },
+            { "1006", "Scientists" },
+            { "1007", "Scientists" },
+            { "1008", "Scientists" }
+        };
+
+        public Baitap3()
+        {
+            InitializeComponent();
+        }
+
+        // Sự kiện dùng chung cho các nút số từ 0-9
+        private void btnNumber_Click(object sender, EventArgs e)
+        {
+            Button btn = sender as Button;
+            if (btn != null)
+            {
+                txtSecurityCode.Text += btn.Text;
+            }
+        }
+
+        // Sự kiện cho nút C (Clear)
+        private void btnC_Click(object sender, EventArgs e)
+        {
+            txtSecurityCode.Clear();
+        }
+
+        // Sự kiện cho nút # (Enter)
+        private void btnSharp_Click(object sender, EventArgs e)
+        {
+            string code = txtSecurityCode.Text;
+            string logTime = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss tt");
+
+            if (code.Length == 1)
+            {
+                lbxAccessLog.Items.Add($"{logTime}\tRestricted Access!");
+            }
+            else if (accessGroups.ContainsKey(code))
+            {
+                lbxAccessLog.Items.Add($"{logTime}\t{accessGroups[code]}");
+            }
+            else
+            {
+                lbxAccessLog.Items.Add($"{logTime}\tAccess denied");
+            }
+
+            txtSecurityCode.Clear();
+        }
+    }
+}

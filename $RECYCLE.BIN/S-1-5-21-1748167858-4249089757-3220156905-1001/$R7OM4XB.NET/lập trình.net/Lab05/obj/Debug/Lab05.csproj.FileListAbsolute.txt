@@ -1,0 +1,12 @@
+D:\lập trình.net\Lab05\bin\Debug\Lab05.exe.config
+D:\lập trình.net\Lab05\bin\Debug\Lab05.exe
+D:\lập trình.net\Lab05\bin\Debug\Lab05.pdb
+D:\lập trình.net\Lab05\obj\Debug\Lab05.csproj.AssemblyReference.cache
+D:\lập trình.net\Lab05\obj\Debug\Lab05.Fastfoododer.resources
+D:\lập trình.net\Lab05\obj\Debug\Lab05.frmNhanVien.resources
+D:\lập trình.net\Lab05\obj\Debug\Lab05.Properties.Resources.resources
+D:\lập trình.net\Lab05\obj\Debug\Lab05.csproj.GenerateResource.cache
+D:\lập trình.net\Lab05\obj\Debug\Lab05.csproj.CoreCompileInputs.cache
+D:\lập trình.net\Lab05\obj\Debug\Lab05.exe
+D:\lập trình.net\Lab05\obj\Debug\Lab05.pdb
+D:\lập trình.net\Lab05\obj\Debug\Lab05.exe.config

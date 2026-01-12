@@ -1,0 +1,72 @@
+﻿using System;
+using System.Windows.Forms;
+
+namespace Lab03
+{
+    public partial class Baitap3 : Form
+    {
+        public Baitap3()
+        {
+            InitializeComponent();
+        }
+
+        private void btnNumber_Click(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                txtSecurityCode.Text += button.Text;
+            }
+        }
+
+        private void btnC_Click(object sender, EventArgs e)
+        {
+            txtSecurityCode.Clear();
+        }
+
+        private void btnSharp_Click(object sender, EventArgs e)
+        {
+            string code = txtSecurityCode.Text.Trim();
+            if (string.IsNullOrEmpty(code))
+            {
+                return;
+            }
+
+            string timestamp = DateTime.Now.ToString("dd/MM/yyyy h:mm:ss tt");
+            string logEntry;
+
+            if (code.Length == 1)
+            {
+                logEntry = $"{timestamp}  Restricted Access!";
+            }
+            else
+            {
+                string group = GetGroupByCode(code);
+                logEntry = group != null
+                    ? $"{timestamp}  {group}"
+                    : $"{timestamp}  Access denied";
+            }
+
+            lbxAccessLog.Items.Add(logEntry);
+            txtSecurityCode.Clear();
+        }
+
+        private string GetGroupByCode(string code)
+        {
+            switch (code)
+            {
+                case "1645":
+                case "1689":
+                    return "Technicians";
+                case "8345":
+                    return "Custodians";
+                case "9998":
+                case "1006":
+                case "1007":
+                case "1008":
+                    return "Scientists";
+                default:
+                    return null;
+            }
+        }
+    }
+}

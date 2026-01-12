@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ServicePrices>
+  <Clean>100000</Clean>
+  <Whitening>1200000</Whitening>
+  <XRay>200000</XRay>
+  <FillingUnit>80000</FillingUnit>
+</ServicePrices>
