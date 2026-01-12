@@ -1,3 +1,0 @@
-bai02_thietkegiaodien.Bai1$2
-bai02_thietkegiaodien.Bai1$1
-bai02_thietkegiaodien.Bai1

@@ -1,4 +1,0 @@
-Clean=100000
-Whitening=1200000
-XRay=200000
-FillingUnit=80000

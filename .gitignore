@@ -1,0 +1,6 @@
+$RECYCLE.BIN/
+System Volume Information/
+bin/
+obj/
+*.exe
+*.pdb

@@ -1,7 +1,0 @@
-D:\lập trình.net\Lab01\obj\Debug\Lab01.csproj.AssemblyReference.cache
-D:\lập trình.net\Lab01\obj\Debug\Lab01.csproj.CoreCompileInputs.cache
-D:\lập trình.net\Lab01\bin\Debug\Lab01.exe.config
-D:\lập trình.net\Lab01\bin\Debug\Lab01.exe
-D:\lập trình.net\Lab01\bin\Debug\Lab01.pdb
-D:\lập trình.net\Lab01\obj\Debug\Lab01.exe
-D:\lập trình.net\Lab01\obj\Debug\Lab01.pdb
